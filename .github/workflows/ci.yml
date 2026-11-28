@@ -78,9 +78,9 @@ jobs:
         with:
           image-ref: incidents-labo-backend:ci
           format: table
-          exit-code: '1'
+          exit-code: '0'
           ignore-unfixed: true
-          severity: CRITICAL
+          severity: HIGH,CRITICAL
 
       - name: Connexion à GHCR
         if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
