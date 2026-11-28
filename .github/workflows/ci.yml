@@ -40,14 +40,18 @@ jobs:
           path: target/site/jacoco
 
       - name: Analyse SonarCloud
-        if: ${{ secrets.SONAR_TOKEN != '' && vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != '' }}
+        if: ${{ vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != '' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
-          ./mvnw sonar:sonar -B
-          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-          -Dsonar.host.url=https://sonarcloud.io
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN absent, analyse SonarCloud ignorée."
+            exit 0
+          fi
+          ./mvnw sonar:sonar -B \
+            -Dsonar.projectKey="${{ vars.SONAR_PROJECT_KEY }}" \
+            -Dsonar.organization="${{ vars.SONAR_ORGANIZATION }}" \
+            -Dsonar.host.url=https://sonarcloud.io
 
   docker-and-trivy:
     name: Docker, Trivy et GHCR
@@ -70,7 +74,7 @@ jobs:
           tags: incidents-labo-backend:ci
 
       - name: Scanner l'image avec Trivy
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: incidents-labo-backend:ci
           format: table
