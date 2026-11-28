@@ -71,10 +71,14 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
     public Incident changerStatut(Long id, String nouveauStatut) {
+        if (nouveauStatut == null || nouveauStatut.isBlank()) {
+            throw new IllegalArgumentException("Le statut est obligatoire");
+        }
         Incident incident = trouver(id);
+        if ("FERME".equals(incident.getStatut())) {
+            throw new IllegalStateException("Impossible de changer le statut d'un incident déjà fermé");
+        }
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -87,6 +91,9 @@ public class IncidentService {
      */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
+        if ("FERME".equals(incident.getStatut())) {
+            throw new IllegalStateException("Impossible d'assigner un technicien à un incident déjà fermé");
+        }
 
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
