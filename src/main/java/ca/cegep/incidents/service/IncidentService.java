@@ -2,24 +2,95 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Logique métier des incidents. */
 @Service
 public class IncidentService {
 
     private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
         return repository.findAll();
+    }
+
+    public List<Incident> rechercher(FiltreIncidents filtre) {
+        if (filtre == null || filtre.estVide()) {
+            return lister();
+        }
+        if (filtre.dateDebut() != null && filtre.dateFin() != null
+                && filtre.dateDebut().isAfter(filtre.dateFin())) {
+            throw new IllegalArgumentException("La date de début ne peut pas dépasser la date de fin");
+        }
+
+        Set<Long> postesDuLocal = filtre.localId() == null
+                ? null
+                : posteRepository.findByLocalId(filtre.localId()).stream()
+                        .map(Poste::getId)
+                        .collect(Collectors.toSet());
+
+        String terme = (filtre.recherche() == null || filtre.recherche().isBlank())
+                ? null
+                : filtre.recherche().trim().toLowerCase(Locale.ROOT);
+
+        return repository.findAll().stream()
+                .filter(incident -> correspondAuFiltre(incident, filtre, postesDuLocal, terme))
+                .toList();
+    }
+
+    private boolean correspondAuFiltre(
+            Incident incident,
+            FiltreIncidents filtre,
+            Set<Long> postesDuLocal,
+            String terme) {
+        if (postesDuLocal != null && !postesDuLocal.contains(incident.getPosteId())) {
+            return false;
+        }
+        if (filtre.priorite() != null && !filtre.priorite().isBlank()
+                && !filtre.priorite().equalsIgnoreCase(incident.getPriorite())) {
+            return false;
+        }
+        if (filtre.statut() != null && !filtre.statut().isBlank()
+                && !filtre.statut().equalsIgnoreCase(incident.getStatut())) {
+            return false;
+        }
+        if (filtre.dateDebut() != null || filtre.dateFin() != null) {
+            if (incident.getDateSignalement() == null) {
+                return false;
+            }
+            LocalDate dateIncident = incident.getDateSignalement().toLocalDate();
+            if (filtre.dateDebut() != null && dateIncident.isBefore(filtre.dateDebut())) {
+                return false;
+            }
+            if (filtre.dateFin() != null && dateIncident.isAfter(filtre.dateFin())) {
+                return false;
+            }
+        }
+        if (terme != null) {
+            return contientTerme(incident.getDescription(), terme)
+                    || contientTerme(incident.getTechnicienAssigne(), terme);
+        }
+        return true;
+    }
+
+    private boolean contientTerme(String valeur, String terme) {
+        return valeur != null && valeur.toLowerCase(Locale.ROOT).contains(terme);
     }
 
     public Incident trouver(Long id) {
