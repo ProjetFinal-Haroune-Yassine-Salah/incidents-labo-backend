@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: incidents-labo-frontend
+  labels:
+    app: incidents-labo-frontend
+    app.kubernetes.io/part-of: incidents-labo
+spec:
+  type: ClusterIP
+  selector:
+    app: incidents-labo-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

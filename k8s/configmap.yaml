@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incidents-labo-config
+  labels:
+    app.kubernetes.io/part-of: incidents-labo
+data:
+  SERVER_PORT: "8080"
+  INCIDENTS_SEUIL_HORS_SERVICE: "3"
