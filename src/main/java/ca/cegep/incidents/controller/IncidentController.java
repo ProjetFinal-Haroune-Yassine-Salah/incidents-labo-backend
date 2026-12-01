@@ -1,10 +1,13 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.service.FiltreIncidents;
 import ca.cegep.incidents.service.IncidentService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -20,8 +23,18 @@ public class IncidentController {
     }
 
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) String priorite,
+            @RequestParam(required = false) String statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
+            @RequestParam(required = false) String recherche) {
+        FiltreIncidents filtre = new FiltreIncidents(localId, priorite, statut, dateDebut, dateFin, recherche);
+        if (filtre.estVide()) {
+            return service.lister();
+        }
+        return service.rechercher(filtre);
     }
 
     @GetMapping("/{id}")
