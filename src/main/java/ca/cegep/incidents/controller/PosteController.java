@@ -36,9 +36,20 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
-        Long localId = Long.valueOf(corps.get("localId").toString());
+        String etat = corps.get("etat") != null ? corps.get("etat").toString() : "FONCTIONNEL";
+        Long localId = extraireId(corps.get("localId"), "localId");
         return service.creer(numero, etat, localId);
+    }
+
+    private Long extraireId(Object valeur, String nomChamp) {
+        if (valeur == null || valeur.toString().isBlank()) {
+            throw new IllegalArgumentException("Le champ " + nomChamp + " est obligatoire");
+        }
+        try {
+            return Long.valueOf(valeur.toString().trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Le champ " + nomChamp + " doit être un entier valide");
+        }
     }
 
     @PatchMapping("/{id}/etat")

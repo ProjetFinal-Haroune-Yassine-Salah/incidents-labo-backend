@@ -47,7 +47,7 @@ public class IncidentController {
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
         String priorite = (String) corps.get("priorite");
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
+        Long posteId = extraireId(corps.get("posteId"), "posteId");
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.creer(description, priorite, posteId, technicienAssigne);
     }
@@ -56,9 +56,20 @@ public class IncidentController {
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
         String priorite = (String) corps.get("priorite");
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
+        Long posteId = extraireId(corps.get("posteId"), "posteId");
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.modifier(id, description, priorite, posteId, technicienAssigne);
+    }
+
+    private Long extraireId(Object valeur, String nomChamp) {
+        if (valeur == null || valeur.toString().isBlank()) {
+            throw new IllegalArgumentException("Le champ " + nomChamp + " est obligatoire");
+        }
+        try {
+            return Long.valueOf(valeur.toString().trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Le champ " + nomChamp + " doit être un entier valide");
+        }
     }
 
     @PatchMapping("/{id}/statut")
