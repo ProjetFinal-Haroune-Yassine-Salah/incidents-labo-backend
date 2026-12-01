@@ -3,6 +3,7 @@ package ca.cegep.incidents.controller;
 import ca.cegep.incidents.dto.AssignationRequest;
 import ca.cegep.incidents.dto.IncidentRequest;
 import ca.cegep.incidents.dto.StatutRequest;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
@@ -74,6 +75,11 @@ public class IncidentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> historique(@PathVariable Long id) {
+        return service.listerHistorique(id);
     }
 
     @GetMapping("/{id}/delai-cible")

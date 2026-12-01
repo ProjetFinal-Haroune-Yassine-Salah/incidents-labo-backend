@@ -1,6 +1,7 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
@@ -135,8 +136,16 @@ public class IncidentService {
         if (incident.getStatut() == Statut.FERME) {
             throw new IllegalStateException("Impossible de changer le statut d'un incident déjà fermé");
         }
+        Statut ancienStatut = incident.getStatut();
         incident.setStatut(nouveauStatut);
+        if (ancienStatut != nouveauStatut) {
+            incident.enregistrerChangementStatut(ancienStatut, nouveauStatut);
+        }
         return repository.save(incident);
+    }
+
+    public List<ChangementStatut> listerHistorique(Long id) {
+        return trouver(id).getHistoriqueStatuts();
     }
 
     /** Assigne un technicien à un incident et met à jour son statut si nécessaire. */
@@ -149,8 +158,14 @@ public class IncidentService {
         validerNomTechnicien(technicien);
         String nomFormate = formaterNomTechnicien(technicien);
 
+        Statut ancienStatut = incident.getStatut();
+        Statut nouveauStatut = determinerStatutApresAssignation(ancienStatut);
+
         incident.setTechnicienAssigne(nomFormate);
-        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
+        incident.setStatut(nouveauStatut);
+        if (ancienStatut != nouveauStatut) {
+            incident.enregistrerChangementStatut(ancienStatut, nouveauStatut);
+        }
 
         LOGGER.info("Technicien {} assigné à l'incident #{}", nomFormate, incident.getId());
         return repository.save(incident);
