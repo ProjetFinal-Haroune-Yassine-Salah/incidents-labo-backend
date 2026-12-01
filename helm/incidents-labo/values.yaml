@@ -1,0 +1,27 @@
+backend:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-backend
+    tag: latest
+    pullPolicy: Always
+  port: 8080
+  config:
+    seuilHorsService: "3"
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-frontend
+    tag: latest
+    pullPolicy: Always
+  port: 80
+
+secret:
+  appEnvironment: "aks"
+
+imagePullSecrets: []
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""
