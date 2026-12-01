@@ -1,6 +1,7 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
@@ -9,6 +10,7 @@ import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,13 +25,21 @@ import java.util.stream.Collectors;
 public class IncidentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(IncidentService.class);
+    private static final int SEUIL_HORS_SERVICE_DEFAUT = 3;
 
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
 
+    @Value("${incidents.seuil-hors-service:3}")
+    private int seuilHorsService = SEUIL_HORS_SERVICE_DEFAUT;
+
     public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
+    }
+
+    public void setSeuilHorsService(int seuilHorsService) {
+        this.seuilHorsService = seuilHorsService;
     }
 
     public List<Incident> lister() {
@@ -109,7 +119,9 @@ public class IncidentService {
         validerChampsIncident(description, priorite, posteId);
         Incident incident = new Incident(null, description, priorite, Statut.OUVERT, posteId,
                 LocalDateTime.now(), technicienAssigne);
-        return repository.save(incident);
+        Incident sauvegarde = repository.save(incident);
+        verifierMiseHorsServiceAutomatique(posteId);
+        return sauvegarde;
     }
 
     public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
@@ -119,7 +131,9 @@ public class IncidentService {
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
         incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
+        Incident sauvegarde = repository.save(incident);
+        verifierMiseHorsServiceAutomatique(posteId);
+        return sauvegarde;
     }
 
     public void supprimer(Long id) {
@@ -192,5 +206,27 @@ public class IncidentService {
 
     private Statut determinerStatutApresAssignation(Statut statutActuel) {
         return statutActuel == Statut.EN_COURS ? Statut.EN_COURS : Statut.ASSIGNE;
+    }
+
+    private void verifierMiseHorsServiceAutomatique(Long posteId) {
+        if (seuilHorsService <= 0) {
+            return;
+        }
+        long incidentsHauteActifs = repository.findAll().stream()
+                .filter(i -> posteId.equals(i.getPosteId()))
+                .filter(i -> i.getPriorite() == Priorite.HAUTE)
+                .filter(i -> i.getStatut() != Statut.RESOLU && i.getStatut() != Statut.FERME)
+                .count();
+
+        if (incidentsHauteActifs >= seuilHorsService) {
+            posteRepository.findById(posteId).ifPresent(poste -> {
+                if (poste.getEtat() != EtatPoste.HORS_SERVICE) {
+                    poste.setEtat(EtatPoste.HORS_SERVICE);
+                    posteRepository.save(poste);
+                    LOGGER.warn("Poste #{} mis HORS_SERVICE automatiquement ({} incidents HAUTE non résolus)",
+                            posteId, incidentsHauteActifs);
+                }
+            });
+        }
     }
 }
