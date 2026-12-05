@@ -1,6 +1,7 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
@@ -135,8 +136,13 @@ public class IncidentService {
         if (incident.getStatut() == Statut.FERME) {
             throw new IllegalStateException("Impossible de changer le statut d'un incident déjà fermé");
         }
-        incident.setStatut(nouveauStatut);
+        appliquerNouveauStatut(incident, nouveauStatut);
         return repository.save(incident);
+    }
+
+    /** Retourne la chronologie des changements de statut d'un incident. */
+    public List<ChangementStatut> listerHistorique(Long id) {
+        return trouver(id).getHistoriqueStatuts();
     }
 
     /** Assigne un technicien à un incident et met à jour son statut si nécessaire. */
@@ -150,10 +156,16 @@ public class IncidentService {
         String nomFormate = formaterNomTechnicien(technicien);
 
         incident.setTechnicienAssigne(nomFormate);
-        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
+        appliquerNouveauStatut(incident, determinerStatutApresAssignation(incident.getStatut()));
 
         LOGGER.info("Technicien {} assigné à l'incident #{}", nomFormate, incident.getId());
         return repository.save(incident);
+    }
+
+    private void appliquerNouveauStatut(Incident incident, Statut nouveauStatut) {
+        Statut ancienStatut = incident.getStatut();
+        incident.setStatut(nouveauStatut);
+        incident.enregistrerChangementStatut(ancienStatut, nouveauStatut);
     }
 
     /** Calcule le délai cible de résolution (en heures) selon la priorité. */
