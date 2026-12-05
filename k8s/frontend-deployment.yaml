@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incidents-labo-frontend
+  labels:
+    app: incidents-labo-frontend
+    app.kubernetes.io/part-of: incidents-labo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: incidents-labo-frontend
+  template:
+    metadata:
+      labels:
+        app: incidents-labo-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
