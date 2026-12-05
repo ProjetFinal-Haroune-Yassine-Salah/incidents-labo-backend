@@ -1,6 +1,11 @@
 package ca.cegep.incidents.controller;
 
+import ca.cegep.incidents.dto.AssignationRequest;
+import ca.cegep.incidents.dto.IncidentRequest;
+import ca.cegep.incidents.dto.StatutRequest;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.FiltreIncidents;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -44,42 +49,25 @@ public class IncidentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Incident creer(@RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
-        Long posteId = extraireId(corps.get("posteId"), "posteId");
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.creer(description, priorite, posteId, technicienAssigne);
+    public Incident creer(@RequestBody IncidentRequest requete) {
+        Priorite priorite = Priorite.depuisChaine(requete.priorite());
+        return service.creer(requete.description(), priorite, requete.posteId(), requete.technicienAssigne());
     }
 
     @PutMapping("/{id}")
-    public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
-        Long posteId = extraireId(corps.get("posteId"), "posteId");
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.modifier(id, description, priorite, posteId, technicienAssigne);
-    }
-
-    private Long extraireId(Object valeur, String nomChamp) {
-        if (valeur == null || valeur.toString().isBlank()) {
-            throw new IllegalArgumentException("Le champ " + nomChamp + " est obligatoire");
-        }
-        try {
-            return Long.valueOf(valeur.toString().trim());
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Le champ " + nomChamp + " doit être un entier valide");
-        }
+    public Incident modifier(@PathVariable Long id, @RequestBody IncidentRequest requete) {
+        Priorite priorite = Priorite.depuisChaine(requete.priorite());
+        return service.modifier(id, requete.description(), priorite, requete.posteId(), requete.technicienAssigne());
     }
 
     @PatchMapping("/{id}/statut")
-    public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerStatut(id, corps.get("statut"));
+    public Incident changerStatut(@PathVariable Long id, @RequestBody StatutRequest requete) {
+        return service.changerStatut(id, Statut.depuisChaine(requete.statut()));
     }
 
     @PatchMapping("/{id}/assigner")
-    public Incident assignerTechnicien(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.assignerTechnicien(id, corps.get("technicien"));
+    public Incident assignerTechnicien(@PathVariable Long id, @RequestBody AssignationRequest requete) {
+        return service.assignerTechnicien(id, requete.technicien());
     }
 
     @DeleteMapping("/{id}")
