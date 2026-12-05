@@ -1,6 +1,9 @@
 package ca.cegep.incidents.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /** MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local. */
 public class Incident {
@@ -12,6 +15,7 @@ public class Incident {
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
+    private final List<ChangementStatut> historiqueStatuts = new ArrayList<>();
 
     public Incident() {
     }
@@ -25,6 +29,11 @@ public class Incident {
         this.posteId = posteId;
         this.dateSignalement = dateSignalement;
         this.technicienAssigne = technicienAssigne;
+        // Enregistre le statut initial (ex. OUVERT) dès la création de l'incident.
+        if (statut != null) {
+            LocalDateTime horodatage = dateSignalement != null ? dateSignalement : LocalDateTime.now();
+            this.historiqueStatuts.add(new ChangementStatut(null, statut, horodatage));
+        }
     }
 
     public Long getId() {
@@ -81,5 +90,16 @@ public class Incident {
 
     public void setTechnicienAssigne(String technicienAssigne) {
         this.technicienAssigne = technicienAssigne;
+    }
+
+    public List<ChangementStatut> getHistoriqueStatuts() {
+        return Collections.unmodifiableList(historiqueStatuts);
+    }
+
+    /** Ajoute une transition horodatée si le statut change réellement. */
+    public void enregistrerChangementStatut(Statut statutPrecedent, Statut nouveauStatut) {
+        if (statutPrecedent != nouveauStatut) {
+            this.historiqueStatuts.add(new ChangementStatut(statutPrecedent, nouveauStatut, LocalDateTime.now()));
+        }
     }
 }
