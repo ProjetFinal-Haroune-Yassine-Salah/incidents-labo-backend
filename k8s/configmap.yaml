@@ -1,0 +1,11 @@
+# Configuration injectée en variables d'environnement dans le pod backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incidents-labo-config
+  labels:
+    app.kubernetes.io/part-of: incidents-labo
+data:
+  SERVER_PORT: "8080"
+  # Surcharge la propriété Spring `incidents.seuil-hors-service` (Feature #5)
+  INCIDENTS_SEUIL_HORS_SERVICE: "3"
