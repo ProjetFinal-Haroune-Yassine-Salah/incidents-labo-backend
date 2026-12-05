@@ -2,6 +2,8 @@ package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.exception.GestionnaireErreurs;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.FiltreIncidents;
 import ca.cegep.incidents.service.IncidentService;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +41,7 @@ class IncidentFiltrageControllerTest {
 
     @Test
     void lister_sansParametres_appelleListerClassique() throws Exception {
-        Incident incident = new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 3L,
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 3L,
                 LocalDateTime.of(2026, 11, 20, 10, 0), null);
         when(service.lister()).thenReturn(List.of(incident));
 
@@ -53,7 +55,7 @@ class IncidentFiltrageControllerTest {
 
     @Test
     void lister_avecParametres_transmetFiltresAuService() throws Exception {
-        Incident incident = new Incident(2L, "Souris HS", "HAUTE", "OUVERT", 3L,
+        Incident incident = new Incident(2L, "Souris HS", Priorite.HAUTE, Statut.OUVERT, 3L,
                 LocalDateTime.of(2026, 11, 22, 11, 0), "Alice");
         when(service.rechercher(any(FiltreIncidents.class))).thenReturn(List.of(incident));
 

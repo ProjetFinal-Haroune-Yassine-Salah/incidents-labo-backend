@@ -1,7 +1,10 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,11 +39,11 @@ class IncidentFiltrageServiceTest {
 
     @BeforeEach
     void setUp() {
-        incident1 = new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 3L,
+        incident1 = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 3L,
                 LocalDateTime.of(2026, 11, 20, 9, 0), "Alice");
-        incident2 = new Incident(2L, "Souris lente", "BASSE", "EN_COURS", 4L,
+        incident2 = new Incident(2L, "Souris lente", Priorite.BASSE, Statut.EN_COURS, 4L,
                 LocalDateTime.of(2026, 11, 25, 14, 0), "Bob");
-        incident3 = new Incident(3L, "Clavier bloqué", "MOYENNE", "RESOLU", 1L,
+        incident3 = new Incident(3L, "Clavier bloqué", Priorite.MOYENNE, Statut.RESOLU, 1L,
                 LocalDateTime.of(2026, 11, 28, 16, 0), null);
     }
 
@@ -57,8 +60,8 @@ class IncidentFiltrageServiceTest {
     @Test
     void rechercher_parLocalId_retourneSeulementIncidentsDuLocal() {
         when(posteRepository.findByLocalId(1L)).thenReturn(List.of(
-                new Poste(1L, "Poste 1", "FONCTIONNEL", 1L),
-                new Poste(3L, "Poste 3", "HORS_SERVICE", 1L)));
+                new Poste(1L, "Poste 1", EtatPoste.FONCTIONNEL, 1L),
+                new Poste(3L, "Poste 3", EtatPoste.HORS_SERVICE, 1L)));
         when(incidentRepository.findAll()).thenReturn(List.of(incident1, incident2, incident3));
 
         List<Incident> resultat = service.rechercher(new FiltreIncidents(1L, null, null, null, null, null));
