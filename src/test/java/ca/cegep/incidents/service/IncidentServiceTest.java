@@ -1,8 +1,11 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,13 +47,13 @@ class IncidentServiceTest {
         incidentOuvert = new Incident(
                 1L,
                 "Écran noir au démarrage",
-                "HAUTE",
-                "OUVERT",
+                Priorite.HAUTE,
+                Statut.OUVERT,
                 3L,
                 LocalDateTime.of(2026, 11, 20, 10, 0),
                 null);
         lenient().when(posteRepository.findById(anyLong()))
-                .thenReturn(Optional.of(new Poste(3L, "Poste 3", "FONCTIONNEL", 1L)));
+                .thenReturn(Optional.of(new Poste(3L, "Poste 3", EtatPoste.FONCTIONNEL, 1L)));
     }
 
     @Test
@@ -81,11 +84,8 @@ class IncidentServiceTest {
 
     @Test
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
-        // Arrange : service avec logique pure, sans interaction repository
-        // Act
-        int delai = service.calculerDelaiCibleHeures("HAUTE", 5);
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, 5);
 
-        // Assert
         assertEquals(4, delai);
     }
 
@@ -101,7 +101,7 @@ class IncidentServiceTest {
         "HAUTE, -2, 0"
     })
     void calculerDelaiCibleHeures_selonPrioriteEtHeures_respecteCalculEtPlafond(
-            String priorite, int heuresEcoulees, int attendu) {
+            Priorite priorite, int heuresEcoulees, int attendu) {
         int delai = service.calculerDelaiCibleHeures(priorite, heuresEcoulees);
 
         assertEquals(attendu, delai);
@@ -109,12 +109,10 @@ class IncidentServiceTest {
 
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange
-        Incident ferme = new Incident(1L, "Souris brisée", "BASSE", "FERME", 1L, LocalDateTime.now(), null);
+        Incident ferme = new Incident(1L, "Souris brisée", Priorite.BASSE, Statut.FERME, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(ferme));
 
-        // Act + Assert
-        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, "EN_COURS"));
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.EN_COURS));
         verify(repository, never()).save(any());
     }
 
@@ -123,25 +121,22 @@ class IncidentServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentOuvert));
         when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Incident resultat = service.changerStatut(1L, "EN_COURS");
+        Incident resultat = service.changerStatut(1L, Statut.EN_COURS);
 
-        assertEquals("EN_COURS", resultat.getStatut());
+        assertEquals(Statut.EN_COURS, resultat.getStatut());
         verify(repository).save(incidentOuvert);
     }
 
     @Test
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange
         when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
-        Incident resultat = service.creer("Clavier défectueux", "MOYENNE", 3L, "Alex");
+        Incident resultat = service.creer("Clavier défectueux", Priorite.MOYENNE, 3L, "Alex");
 
-        // Assert
         assertAll(
                 () -> assertEquals("Clavier défectueux", resultat.getDescription()),
-                () -> assertEquals("MOYENNE", resultat.getPriorite()),
-                () -> assertEquals("OUVERT", resultat.getStatut()),
+                () -> assertEquals(Priorite.MOYENNE, resultat.getPriorite()),
+                () -> assertEquals(Statut.OUVERT, resultat.getStatut()),
                 () -> assertEquals(3L, resultat.getPosteId()),
                 () -> assertEquals("Alex", resultat.getTechnicienAssigne()),
                 () -> assertNotNull(resultat.getDateSignalement()));
@@ -152,21 +147,19 @@ class IncidentServiceTest {
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
     void creer_descriptionInvalide_lanceIllegalArgumentException(String description) {
-        assertThrows(IllegalArgumentException.class, () -> service.creer(description, "HAUTE", 3L, null));
+        assertThrows(IllegalArgumentException.class, () -> service.creer(description, Priorite.HAUTE, 3L, null));
         verify(repository, never()).save(any());
     }
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"   "})
-    void creer_prioriteInvalide_lanceIllegalArgumentException(String priorite) {
-        assertThrows(IllegalArgumentException.class, () -> service.creer("Écran noir", priorite, 3L, null));
+    @Test
+    void creer_prioriteNull_lanceIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> service.creer("Écran noir", null, 3L, null));
         verify(repository, never()).save(any());
     }
 
     @Test
     void creer_posteIdNull_lanceIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> service.creer("Écran noir", "HAUTE", null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.creer("Écran noir", Priorite.HAUTE, null, null));
         verify(repository, never()).save(any());
     }
 
@@ -175,11 +168,11 @@ class IncidentServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentOuvert));
         when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Incident resultat = service.modifier(1L, "Écran remplacé", "BASSE", 2L, "Sam");
+        Incident resultat = service.modifier(1L, "Écran remplacé", Priorite.BASSE, 2L, "Sam");
 
         assertAll(
                 () -> assertEquals("Écran remplacé", resultat.getDescription()),
-                () -> assertEquals("BASSE", resultat.getPriorite()),
+                () -> assertEquals(Priorite.BASSE, resultat.getPriorite()),
                 () -> assertEquals(2L, resultat.getPosteId()),
                 () -> assertEquals("Sam", resultat.getTechnicienAssigne()));
         verify(repository).save(incidentOuvert);
@@ -190,7 +183,7 @@ class IncidentServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RessourceIntrouvableException.class,
-                () -> service.modifier(99L, "Écran", "HAUTE", 1L, null));
+                () -> service.modifier(99L, "Écran", Priorite.HAUTE, 1L, null));
         verify(repository, never()).save(any());
     }
 
@@ -198,7 +191,7 @@ class IncidentServiceTest {
     void modifier_posteIdNull_lanceIllegalArgumentException() {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentOuvert));
 
-        assertThrows(IllegalArgumentException.class, () -> service.modifier(1L, "Écran", "HAUTE", null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.modifier(1L, "Écran", Priorite.HAUTE, null, null));
         verify(repository, never()).save(any());
     }
 
@@ -211,19 +204,19 @@ class IncidentServiceTest {
 
         assertAll(
                 () -> assertEquals("Alice", resultat.getTechnicienAssigne()),
-                () -> assertEquals("ASSIGNE", resultat.getStatut()));
+                () -> assertEquals(Statut.ASSIGNE, resultat.getStatut()));
         verify(repository).save(incidentOuvert);
     }
 
     @Test
     void assignerTechnicien_incidentEnCours_conserveStatutEnCours() {
-        incidentOuvert.setStatut("EN_COURS");
+        incidentOuvert.setStatut(Statut.EN_COURS);
         when(repository.findById(1L)).thenReturn(Optional.of(incidentOuvert));
         when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Incident resultat = service.assignerTechnicien(1L, "bob");
 
-        assertEquals("EN_COURS", resultat.getStatut());
+        assertEquals(Statut.EN_COURS, resultat.getStatut());
         assertEquals("Bob", resultat.getTechnicienAssigne());
     }
 

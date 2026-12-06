@@ -3,6 +3,8 @@ package ca.cegep.incidents.controller;
 import ca.cegep.incidents.exception.GestionnaireErreurs;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.IncidentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,8 +18,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -41,8 +43,8 @@ class IncidentControllerTest {
         incidentExemple = new Incident(
                 1L,
                 "Écran noir",
-                "HAUTE",
-                "OUVERT",
+                Priorite.HAUTE,
+                Statut.OUVERT,
                 3L,
                 LocalDateTime.of(2026, 11, 20, 10, 0),
                 null);
@@ -80,7 +82,7 @@ class IncidentControllerTest {
 
     @Test
     void creer_requeteValide_retourne201() throws Exception {
-        when(service.creer("Clavier HS", "MOYENNE", 2L, "Alex")).thenReturn(incidentExemple);
+        when(service.creer("Clavier HS", Priorite.MOYENNE, 2L, "Alex")).thenReturn(incidentExemple);
 
         mockMvc.perform(post("/api/incidents")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -95,7 +97,7 @@ class IncidentControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
 
-        verify(service).creer("Clavier HS", "MOYENNE", 2L, "Alex");
+        verify(service).creer("Clavier HS", Priorite.MOYENNE, 2L, "Alex");
     }
 
     @Test
@@ -117,8 +119,23 @@ class IncidentControllerTest {
     }
 
     @Test
+    void creer_prioriteInvalide_retourne400() throws Exception {
+        mockMvc.perform(post("/api/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "description": "Écran noir",
+                                  "priorite": "URGENTE",
+                                  "posteId": 1
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").value("Priorité invalide : URGENTE"));
+    }
+
+    @Test
     void modifier_requeteValide_retourne200() throws Exception {
-        when(service.modifier(1L, "Mise à jour", "BASSE", 2L, "Sam")).thenReturn(incidentExemple);
+        when(service.modifier(1L, "Mise à jour", Priorite.BASSE, 2L, "Sam")).thenReturn(incidentExemple);
 
         mockMvc.perform(put("/api/incidents/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -133,12 +150,12 @@ class IncidentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
 
-        verify(service).modifier(1L, "Mise à jour", "BASSE", 2L, "Sam");
+        verify(service).modifier(1L, "Mise à jour", Priorite.BASSE, 2L, "Sam");
     }
 
     @Test
     void changerStatut_incidentFerme_retourne409AvecMessageErreur() throws Exception {
-        when(service.changerStatut(1L, "EN_COURS"))
+        when(service.changerStatut(1L, Statut.EN_COURS))
                 .thenThrow(new IllegalStateException("Impossible de changer le statut d'un incident déjà fermé"));
 
         mockMvc.perform(patch("/api/incidents/1/statut")
@@ -151,7 +168,7 @@ class IncidentControllerTest {
     @Test
     void assignerTechnicien_requeteValide_retourne200() throws Exception {
         incidentExemple.setTechnicienAssigne("Alice");
-        incidentExemple.setStatut("ASSIGNE");
+        incidentExemple.setStatut(Statut.ASSIGNE);
         when(service.assignerTechnicien(1L, "alice")).thenReturn(incidentExemple);
 
         mockMvc.perform(patch("/api/incidents/1/assigner")
@@ -175,12 +192,12 @@ class IncidentControllerTest {
     @Test
     void delaiCible_retourne200EtDelaiCalcule() throws Exception {
         when(service.trouver(1L)).thenReturn(incidentExemple);
-        when(service.calculerDelaiCibleHeures("HAUTE", 3)).thenReturn(4);
+        when(service.calculerDelaiCibleHeures(Priorite.HAUTE, 3)).thenReturn(4);
 
         mockMvc.perform(get("/api/incidents/1/delai-cible").param("heuresEcoulees", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.delaiCibleHeures").value(4));
 
-        verify(service).calculerDelaiCibleHeures(anyString(), eq(3));
+        verify(service).calculerDelaiCibleHeures(Priorite.HAUTE, 3);
     }
 }

@@ -2,6 +2,7 @@ package ca.cegep.incidents.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -23,6 +24,13 @@ public class GestionnaireErreurs {
     public ResponseEntity<Map<String, String>> gererArgumentInvalide(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("erreur", ex.getMessage(), "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> gererRequeteIllisible(HttpMessageNotReadableException ex) {
+        String message = "Corps de requête JSON invalide";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("erreur", message, "message", message));
     }
 
     @ExceptionHandler(IllegalStateException.class)
