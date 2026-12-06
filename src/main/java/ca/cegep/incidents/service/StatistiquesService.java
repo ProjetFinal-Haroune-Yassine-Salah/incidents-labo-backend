@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +92,10 @@ public class StatistiquesService {
                 .or(() -> trouverDateTransition(incident, Statut.FERME));
 
         return dateResolution.map(fin -> {
-            long secondes = Math.max(0L, Duration.between(incident.getDateSignalement(), fin).toSeconds());
+            ZoneId zone = ZoneId.systemDefault();
+            long secondes = Math.max(0L, Duration.between(
+                    incident.getDateSignalement().atZone(zone),
+                    fin.atZone(zone)).toSeconds());
             return secondes / 3600.0;
         });
     }
