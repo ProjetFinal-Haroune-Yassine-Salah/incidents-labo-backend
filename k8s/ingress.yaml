@@ -1,0 +1,26 @@
+# Point d'entrée unique : /api va vers Spring Boot (8080), / va vers React/Nginx (80)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: incidents-labo-ingress
+  labels:
+    app.kubernetes.io/part-of: incidents-labo
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: incidents-labo-backend
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: incidents-labo-frontend
+                port:
+                  number: 80

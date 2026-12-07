@@ -1,12 +1,14 @@
 package ca.cegep.incidents.controller;
 
+import ca.cegep.incidents.dto.EtatPosteRequest;
+import ca.cegep.incidents.dto.PosteRequest;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /** CONTRÔLEUR REST : gestion des postes informatiques. */
 @RestController
@@ -34,16 +36,16 @@ public class PosteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Poste creer(@RequestBody Map<String, Object> corps) {
-        String numero = (String) corps.get("numero");
-        String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
-        Long localId = Long.valueOf(corps.get("localId").toString());
-        return service.creer(numero, etat, localId);
+    public Poste creer(@RequestBody PosteRequest requete) {
+        EtatPoste etat = (requete.etat() == null || requete.etat().isBlank())
+                ? EtatPoste.FONCTIONNEL
+                : EtatPoste.depuisChaine(requete.etat());
+        return service.creer(requete.numero(), etat, requete.localId());
     }
 
     @PatchMapping("/{id}/etat")
-    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerEtat(id, corps.get("etat"));
+    public Poste changerEtat(@PathVariable Long id, @RequestBody EtatPosteRequest requete) {
+        return service.changerEtat(id, EtatPoste.depuisChaine(requete.etat()));
     }
 
     @DeleteMapping("/{id}")

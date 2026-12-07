@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incidents-labo-backend
+  labels:
+    app: incidents-labo-backend
+    app.kubernetes.io/part-of: incidents-labo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: incidents-labo-backend
+  template:
+    metadata:
+      labels:
+        app: incidents-labo-backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-backend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: incidents-labo-config
+            - secretRef:
+                name: incidents-labo-secret
+          readinessProbe:
+            httpGet:
+              path: /api/locaux
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/locaux
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

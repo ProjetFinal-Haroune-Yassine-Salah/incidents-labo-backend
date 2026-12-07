@@ -1,0 +1,31 @@
+# Paramètres du déploiement backend (image GHCR + seuil ConfigMap)
+backend:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-backend
+    tag: latest
+    pullPolicy: Always
+  port: 8080
+  config:
+    # Nombre d'incidents HAUTE non résolus avant mise HORS_SERVICE automatique
+    seuilHorsService: "3"
+
+# Paramètres du déploiement frontend (image GHCR indépendante)
+frontend:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/projetfinal-haroune-yassine-salah/incidents-labo-frontend
+    tag: latest
+    pullPolicy: Always
+  port: 8080
+
+secret:
+  appEnvironment: "aks"
+
+imagePullSecrets: []
+
+# Routage Ingress : /api -> backend, / -> frontend
+ingress:
+  enabled: true
+  className: nginx
+  host: ""

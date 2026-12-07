@@ -1,12 +1,14 @@
 package ca.cegep.incidents.controller;
 
+import ca.cegep.incidents.dto.LocalRequest;
+import ca.cegep.incidents.dto.StatistiquesLocal;
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.service.LocalService;
+import ca.cegep.incidents.service.StatistiquesService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /** CONTRÔLEUR REST : gestion des locaux. */
 @RestController
@@ -14,9 +16,11 @@ import java.util.Map;
 public class LocalController {
 
     private final LocalService service;
+    private final StatistiquesService statistiquesService;
 
-    public LocalController(LocalService service) {
+    public LocalController(LocalService service, StatistiquesService statistiquesService) {
         this.service = service;
+        this.statistiquesService = statistiquesService;
     }
 
     @GetMapping
@@ -31,13 +35,18 @@ public class LocalController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Local creer(@RequestBody Map<String, String> corps) {
-        return service.creer(corps.get("nom"), corps.get("batiment"));
+    public Local creer(@RequestBody LocalRequest requete) {
+        return service.creer(requete.nom(), requete.batiment());
     }
 
     @PutMapping("/{id}")
-    public Local modifier(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.modifier(id, corps.get("nom"), corps.get("batiment"));
+    public Local modifier(@PathVariable Long id, @RequestBody LocalRequest requete) {
+        return service.modifier(id, requete.nom(), requete.batiment());
+    }
+
+    @GetMapping("/{id}/statistiques")
+    public StatistiquesLocal statistiques(@PathVariable Long id) {
+        return statistiquesService.calculerPourLocal(id);
     }
 
     @DeleteMapping("/{id}")
