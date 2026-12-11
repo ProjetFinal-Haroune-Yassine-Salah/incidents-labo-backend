@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.1] - 2026-12-10
+
+### Corrigé
+- Pipeline CI/CD : permissions restreintes par job, actions v5, exécution de SonarCloud avec `sonar-maven-plugin` et couverture JaCoCo, alignement des tags GHCR (`vX.Y.Z`) — CORRECTIF (PATCH)
+- Ajout du badge Quality Gate SonarCloud dans `README.md`
+
 ## [1.1.0] - 2026-12-07
 
 ### Ajouté
