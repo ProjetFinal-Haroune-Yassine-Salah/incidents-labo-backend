@@ -46,10 +46,11 @@ jobs:
             echo "SONAR_TOKEN absent, analyse SonarCloud ignorée."
             exit 0
           fi
-          ./mvnw sonar:sonar -B \
+          ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar -B \
             -Dsonar.projectKey="${{ vars.SONAR_PROJECT_KEY }}" \
             -Dsonar.organization="${{ vars.SONAR_ORGANIZATION }}" \
-            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
   docker-and-trivy:
     name: Docker, Trivy et GHCR
