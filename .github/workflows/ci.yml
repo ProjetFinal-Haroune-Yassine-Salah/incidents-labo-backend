@@ -8,9 +8,7 @@ on:
     branches: [main, develop]
 
 permissions:
-  contents: write
-  packages: write
-  security-events: read
+  contents: read
 
 jobs:
   build-and-test:
@@ -19,12 +17,12 @@ jobs:
 
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Configurer Java 25 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -34,7 +32,7 @@ jobs:
         run: ./mvnw verify -B
 
       - name: Archiver le rapport JaCoCo
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: jacoco-report
           path: target/site/jacoco
@@ -57,12 +55,17 @@ jobs:
     name: Docker, Trivy et GHCR
     needs: build-and-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: read
 
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configurer QEMU (multi-arch)
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
         uses: docker/setup-qemu-action@v3
 
       - name: Configurer Docker Buildx
@@ -100,6 +103,7 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
+            type=semver,pattern=v{{version}}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable={{is_default_branch}}
@@ -119,10 +123,12 @@ jobs:
     needs: docker-and-trivy
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Créer la Release GitHub
         uses: softprops/action-gh-release@v2
