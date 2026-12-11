@@ -1,6 +1,7 @@
 # incidents-labo-api — Backend
 
 ![Backend CI/CD](https://github.com/ProjetFinal-Haroune-Yassine-Salah/incidents-labo-backend/actions/workflows/ci.yml/badge.svg)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=ProjetFinal-Haroune-Yassine-Salah_incidents-labo-backend&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ProjetFinal-Haroune-Yassine-Salah_incidents-labo-backend)
 
 API REST (Spring Boot 4, Java 25) de signalement et de suivi des incidents sur les postes informatiques des locaux du Cégep.
 
